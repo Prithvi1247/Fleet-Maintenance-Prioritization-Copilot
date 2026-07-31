@@ -6,19 +6,40 @@ from scoring.normalize import normalize_df
 from scoring.operational import calculate_operational
 from scoring.safety import calculate_safety
 
-data_path = 'data/fleet_sample.csv'
+from fastapi import FastAPI, Request,UploadFile, File
 
-df = pd.read_csv(data_path)
 
-df = normalize_df(df)
 
-df = calculate_safety(df)
-df = check_maintenance_score(df)
-df = calculate_operational(df)
-df = calculate_fleet_health(df)
+app= FastAPI()
 
-print(
-    df[
+@app.get("/")
+def read_root():
+    return {"message" : "Hello World"}
+
+@app.post("/upload")
+def upload_csv(file: UploadFile = File(...)):
+    
+    df = pd.read_csv(file.file)
+
+
+    return {
+        "rows":df.shape[0],
+        "columns":df.shape[1],
+        "column_name" : df.columns.tolist()
+        }
+
+@app.post("/analyze")
+def analyze(file : UploadFile = File(...)):
+
+    df= pd.read_csv(file.file)
+
+    df= normalize_df(df)
+    df = calculate_safety(df)
+    df= check_maintenance_score(df)
+    df = calculate_operational(df)
+    df= calculate_fleet_health(df)
+
+    return df[
         [
             "Vehicle_ID",
             "Safety_Score",
@@ -26,15 +47,9 @@ print(
             "Operational_Score",
             "Fleet_Health_Index",
         ]
-    ].head(10)
-)
+    ].head(20).to_dict(orient="records")
 
-df[
-        [
-            "Vehicle_ID",
-            "Safety_Score",
-            "Maintenance_Score",
-            "Operational_Score",
-            "Fleet_Health_Index",
-        ]
-    ].head(10).to_csv("main_result.csv")
+
+
+if __name__ == "__main__":
+    pass
